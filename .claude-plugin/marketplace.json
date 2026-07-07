@@ -1,0 +1,16 @@
+{
+  "name": "harness-marketplace",
+  "owner": {
+    "name": "Mission Chain",
+    "email": "missionchain.info@gmail.com",
+    "url": "https://github.com/missionchain-info"
+  },
+  "plugins": [
+    {
+      "name": "harness",
+      "source": "./",
+      "description": "Agent Team & Skill Architect — a meta-skill that builds a harness for your domain/project, defines specialist agents, and generates the skills they use.",
+      "version": "1.2.0"
+    }
+  ]
+}

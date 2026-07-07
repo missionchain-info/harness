@@ -1,0 +1,31 @@
+{
+  "name": "harness",
+  "description": "The team-architecture factory for Claude Code — a meta-skill that turns a domain description into an agent team and the skills they use, with six pre-defined team-architecture patterns (Pipeline, Fan-out/Fan-in, Expert Pool, Producer-Reviewer, Supervisor, Hierarchical Delegation).",
+  "version": "1.2.0",
+  "author": {
+    "name": "Thomas L. (Mission Chain)",
+    "url": "https://github.com/missionchain-info"
+  },
+  "homepage": "https://github.com/missionchain-info/harness",
+  "repository": "https://github.com/missionchain-info/harness",
+  "license": "Apache-2.0",
+  "keywords": [
+    "harness",
+    "harness-factory",
+    "team-architecture-factory",
+    "agent-team",
+    "skill-architect",
+    "meta-skill",
+    "orchestration",
+    "claude-code",
+    "claude-code-plugin",
+    "agent-scaffolding",
+    "multi-agent",
+    "pipeline",
+    "fan-out-fan-in",
+    "expert-pool",
+    "producer-reviewer",
+    "supervisor",
+    "hierarchical-delegation"
+  ]
+}

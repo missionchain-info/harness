@@ -1,0 +1,1089 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Harness — Agent Team & Skill Architect for Claude Code</title>
+<style>
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --bg:#0a0a0f;
+  --surface:#12121a;
+  --surface2:#1a1a26;
+  --border:#2a2a3a;
+  --text:#e4e4ef;
+  --text-dim:#8888a0;
+  --accent:#7c6bf0;
+  --accent2:#a78bfa;
+  --accent-glow:rgba(124,107,240,.25);
+  --green:#34d399;
+  --amber:#fbbf24;
+  --radius:16px;
+}
+html{scroll-behavior:smooth;font-size:16px}
+body{font-family:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:var(--bg);color:var(--text);line-height:1.7;overflow-x:hidden}
+
+/* ── Canvas background ── */
+#bg-canvas{position:fixed;inset:0;z-index:0;pointer-events:none}
+
+/* ── Typography ── */
+h1,h2,h3{font-weight:700;letter-spacing:-.02em;line-height:1.2}
+h1{font-size:clamp(2.8rem,6vw,5rem)}
+h2{font-size:clamp(1.8rem,3.5vw,2.8rem);margin-bottom:1rem}
+h3{font-size:1.3rem}
+p{color:var(--text-dim);max-width:640px}
+a{color:var(--accent2);text-decoration:none;transition:color .2s}
+a:hover{color:#c4b5fd}
+
+/* ── Layout ── */
+.container{max-width:1200px;margin:0 auto;padding:0 2rem;position:relative;z-index:1}
+section{padding:7rem 0}
+
+/* ── Language Toggle ── */
+.lang-toggle{position:fixed;top:1.2rem;right:1.5rem;z-index:100;display:flex;gap:2px;background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:3px;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+.lang-btn{padding:.3rem .7rem;border:none;border-radius:7px;font-size:.75rem;font-weight:600;color:var(--text-dim);background:transparent;cursor:pointer;transition:all .2s;font-family:inherit;letter-spacing:.03em}
+.lang-btn:hover{color:var(--text)}
+.lang-btn.active{background:var(--accent);color:#fff;box-shadow:0 0 12px var(--accent-glow)}
+
+/* ── Hero ── */
+.hero{min-height:100vh;display:flex;align-items:center;justify-content:center;text-align:center;position:relative}
+.hero-inner{max-width:820px}
+.badge{display:inline-block;padding:.4rem 1.2rem;border-radius:100px;font-size:.8rem;font-weight:600;letter-spacing:.08em;text-transform:uppercase;background:var(--accent-glow);color:var(--accent2);border:1px solid rgba(124,107,240,.3);margin-bottom:2rem}
+.hero h1 span{background:linear-gradient(135deg,var(--accent2),var(--green));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.hero p{margin:.8rem auto 0;font-size:1.2rem;max-width:580px}
+.hero-actions{display:flex;gap:1rem;justify-content:center;margin-top:2.5rem;flex-wrap:wrap}
+.btn{display:inline-flex;align-items:center;gap:.5rem;padding:.85rem 2rem;border-radius:12px;font-weight:600;font-size:.95rem;transition:all .25s;cursor:pointer;border:none}
+.btn-primary{background:var(--accent);color:#fff;box-shadow:0 0 30px var(--accent-glow)}
+.btn-primary:hover{background:var(--accent2);transform:translateY(-2px);box-shadow:0 0 50px var(--accent-glow)}
+.btn-outline{background:transparent;color:var(--text);border:1px solid var(--border)}
+.btn-outline:hover{border-color:var(--accent);color:var(--accent2);background:rgba(124,107,240,.06)}
+.scroll-hint{position:absolute;bottom:2.5rem;left:50%;transform:translateX(-50%);animation:bounce 2s infinite}
+@keyframes bounce{0%,100%{transform:translateX(-50%) translateY(0)}50%{transform:translateX(-50%) translateY(10px)}}
+.scroll-hint svg{width:24px;height:24px;stroke:var(--text-dim);stroke-width:2;fill:none}
+
+/* ── Stats bar ── */
+.stats{padding:3rem 0;border-top:1px solid var(--border);border-bottom:1px solid var(--border)}
+.stats-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:2rem;text-align:center}
+.stat-num{font-size:2.6rem;font-weight:800;background:linear-gradient(135deg,var(--accent2),var(--green));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.stat-label{font-size:.85rem;color:var(--text-dim);margin-top:.3rem}
+
+/* ── Feature cards ── */
+.features-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:1.5rem;margin-top:3rem}
+.feature-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:2rem;transition:all .3s;position:relative;overflow:hidden}
+.feature-card::before{content:'';position:absolute;inset:0;background:linear-gradient(135deg,rgba(124,107,240,.06),transparent);opacity:0;transition:opacity .3s}
+.feature-card:hover{border-color:var(--accent);transform:translateY(-4px);box-shadow:0 20px 60px rgba(0,0,0,.3)}
+.feature-card:hover::before{opacity:1}
+.feature-icon{width:48px;height:48px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:1.4rem;margin-bottom:1.2rem;background:var(--accent-glow);position:relative;z-index:1}
+.feature-card h3{margin-bottom:.6rem;position:relative;z-index:1}
+.feature-card p{font-size:.9rem;position:relative;z-index:1}
+
+/* ── Use Cases ── */
+.usecases-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:1rem;margin-top:3rem}
+.usecase-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:1.5rem;cursor:pointer;transition:all .4s;overflow:hidden}
+.usecase-card:hover{border-color:var(--accent);transform:translateY(-3px)}
+.usecase-card[data-active="true"]{border-color:var(--accent);box-shadow:0 0 30px var(--accent-glow);background:var(--surface2)}
+.uc-icon{font-size:2rem;margin-bottom:.8rem}
+.usecase-card h3{font-size:1rem;margin-bottom:.3rem}
+.uc-short{font-size:.8rem;color:var(--text-dim);margin:0}
+.uc-detail{max-height:0;opacity:0;overflow:hidden;transition:all .4s ease;margin-top:0}
+.usecase-card[data-active="true"] .uc-detail{max-height:300px;opacity:1;margin-top:1rem}
+.usecase-card[data-active="true"] .uc-short{display:none}
+.uc-agents{font-size:.85rem;color:var(--text);margin-bottom:.5rem}
+.uc-pattern{margin-bottom:.6rem}
+.uc-badge{display:inline-block;padding:.2rem .7rem;border-radius:100px;font-size:.7rem;font-weight:600;background:var(--accent-glow);color:var(--accent2);border:1px solid rgba(124,107,240,.3)}
+.uc-detail>p{font-size:.85rem;color:var(--text-dim);margin:0}
+.uc-prompt{font-family:'JetBrains Mono','Fira Code',monospace;font-size:.8rem;line-height:1.6;color:var(--text);background:var(--bg);border:1px solid var(--border);border-radius:10px;padding:1rem;margin-top:.6rem;cursor:pointer;transition:all .2s;position:relative}
+.uc-prompt:hover{border-color:var(--accent);box-shadow:0 0 15px var(--accent-glow)}
+.uc-prompt.copied{border-color:var(--green)}
+.uc-copy-hint{display:block;margin-top:.5rem;font-size:.7rem;color:var(--text-dim);font-family:Inter,-apple-system,sans-serif;transition:color .2s}
+.uc-prompt.copied .uc-copy-hint{color:var(--green)}
+@media(max-width:768px){.usecases-grid{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:480px){.usecases-grid{grid-template-columns:1fr}}
+
+/* ── Workflow (interactive timeline) ── */
+.workflow-track{display:flex;flex-direction:column;gap:0;margin-top:3rem;position:relative}
+.workflow-track::before{content:'';position:absolute;left:28px;top:0;bottom:0;width:2px;background:linear-gradient(to bottom,var(--accent),var(--green));opacity:.3}
+.phase{display:flex;gap:1.5rem;align-items:flex-start;padding:1.5rem 0;opacity:.4;transform:translateX(-20px);transition:all .5s ease}
+.phase.active{opacity:1;transform:translateX(0)}
+.phase-dot{width:58px;min-width:58px;height:58px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:1rem;background:var(--surface);border:2px solid var(--border);transition:all .4s;position:relative;z-index:1}
+.phase.active .phase-dot{border-color:var(--accent);background:var(--accent-glow);box-shadow:0 0 25px var(--accent-glow)}
+.phase-content h3{margin-bottom:.3rem}
+.phase-content p{font-size:.9rem}
+
+/* ── Patterns (interactive cards) ── */
+.patterns-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:1rem;margin-top:3rem}
+.pattern-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:1.5rem;cursor:pointer;transition:all .3s;text-align:center}
+.pattern-card:hover,.pattern-card.selected{border-color:var(--accent);background:var(--surface2)}
+.pattern-card.selected{box-shadow:0 0 30px var(--accent-glow)}
+.pattern-icon{font-size:2rem;margin-bottom:.8rem}
+.pattern-card h3{font-size:1rem;margin-bottom:.3rem}
+.pattern-card p{font-size:.8rem;margin:0 auto}
+.pattern-detail{margin-top:2rem;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:2rem;min-height:120px;transition:all .3s}
+.pattern-detail.glow{border-color:var(--accent);box-shadow:0 0 30px var(--accent-glow)}
+
+/* ── Research section ── */
+.research{background:var(--surface)}
+.research-grid{display:grid;grid-template-columns:1fr 1fr;gap:3rem;align-items:center;margin-top:3rem}
+.bar-chart{display:flex;flex-direction:column;gap:1.5rem}
+.bar-row{display:flex;align-items:center;gap:1rem}
+.bar-label{width:80px;font-size:.85rem;color:var(--text-dim);text-align:right;flex-shrink:0}
+.bar-track{flex:1;height:36px;background:var(--surface2);border-radius:8px;overflow:hidden;position:relative}
+.bar-fill{height:100%;border-radius:8px;display:flex;align-items:center;padding:0 .8rem;font-size:.8rem;font-weight:700;color:#fff;width:0;transition:width 1.5s cubic-bezier(.22,1,.36,1)}
+.bar-fill.without{background:linear-gradient(90deg,#444,#555)}
+.bar-fill.with{background:linear-gradient(90deg,var(--accent),var(--green))}
+.research-text .big-num{font-size:5rem;font-weight:800;background:linear-gradient(135deg,var(--accent2),var(--green));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;line-height:1}
+.research-text .big-label{font-size:1.1rem;color:var(--text-dim);margin-bottom:1.5rem}
+.finding{display:flex;gap:.8rem;align-items:flex-start;margin-bottom:1rem}
+.finding-dot{width:8px;height:8px;border-radius:50%;background:var(--green);margin-top:.5rem;flex-shrink:0}
+.finding p{font-size:.95rem;color:var(--text);max-width:none}
+
+/* ── Harness 100 ── */
+.domains-orbit{display:flex;flex-wrap:wrap;gap:.8rem;justify-content:center;margin-top:2.5rem}
+.domain-tag{padding:.6rem 1.4rem;border-radius:100px;font-size:.85rem;font-weight:500;background:var(--surface);border:1px solid var(--border);transition:all .3s;cursor:default}
+.domain-tag:hover{border-color:var(--accent);transform:scale(1.06);box-shadow:0 0 20px var(--accent-glow)}
+
+/* ── Install section ── */
+.install{text-align:center}
+.code-block{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:1.5rem 2rem;margin:1rem auto;max-width:520px;font-family:'JetBrains Mono','Fira Code',monospace;font-size:.9rem;text-align:left;position:relative;cursor:pointer;transition:all .3s}
+.code-block:hover{border-color:var(--accent)}
+.code-block .prompt{color:var(--green)}
+.code-block .cmd{color:var(--text)}
+.code-block .copy-btn{position:absolute;top:.8rem;right:.8rem;background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:.4rem .7rem;font-size:.75rem;color:var(--text-dim);cursor:pointer;transition:all .2s}
+.code-block .copy-btn:hover{color:var(--accent2);border-color:var(--accent)}
+.code-block .copy-btn.copied{color:var(--green);border-color:var(--green)}
+.install-steps{display:flex;gap:1rem;justify-content:center;margin:2rem 0;flex-wrap:wrap}
+.step-num{display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:50%;background:var(--accent-glow);color:var(--accent2);font-size:.8rem;font-weight:700;margin-right:.5rem}
+
+/* ── Footer ── */
+footer{padding:3rem 0;border-top:1px solid var(--border);text-align:center}
+footer p{margin:0 auto;font-size:.85rem}
+footer .links{display:flex;gap:2rem;justify-content:center;margin-bottom:1rem}
+
+/* ── Scroll reveal ── */
+.reveal{opacity:0;transform:translateY(30px);transition:all .7s ease}
+.reveal.visible{opacity:1;transform:translateY(0)}
+
+/* ── Responsive ── */
+@media(max-width:768px){
+  .stats-grid{grid-template-columns:repeat(2,1fr)}
+  .patterns-grid{grid-template-columns:repeat(2,1fr)}
+  .research-grid{grid-template-columns:1fr}
+  section{padding:4rem 0}
+  .lang-toggle{top:.8rem;right:.8rem}
+}
+@media(max-width:480px){
+  .patterns-grid{grid-template-columns:1fr}
+  .hero-actions{flex-direction:column;align-items:center}
+}
+</style>
+</head>
+<body>
+
+<!-- ── Language Toggle ── -->
+<div class="lang-toggle">
+  <button class="lang-btn" data-lang="en" onclick="setLang('en')">EN</button>
+  <button class="lang-btn" data-lang="vi" onclick="setLang('vi')">VI</button>
+</div>
+
+<!-- ── Background canvas ── -->
+<canvas id="bg-canvas"></canvas>
+
+<!-- ── Hero ── -->
+<section class="hero">
+  <div class="hero-inner">
+    <div class="badge" data-i18n="hero.badge">Claude Code Plugin</div>
+    <h1 data-i18n="hero.title" data-i18n-html="true">Build <span>Agent Teams</span><br>That Actually Work</h1>
+    <p data-i18n="hero.desc">Harness is a meta-skill that designs domain-specific agent teams, defines specialized agents, and generates the skills they use &mdash; all from a single prompt.</p>
+    <div class="hero-actions">
+      <a href="#install" class="btn btn-primary" data-i18n="hero.btn_start">Get Started</a>
+      <a href="https://github.com/missionchain-info/harness" class="btn btn-outline" target="_blank">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0024 12c0-6.63-5.37-12-12-12z"/></svg>
+        <span data-i18n="hero.btn_github">GitHub</span>
+      </a>
+    </div>
+  </div>
+  <div class="scroll-hint">
+    <svg viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"/></svg>
+  </div>
+</section>
+
+<!-- ── Stats ── -->
+<div class="stats">
+  <div class="container">
+    <div class="stats-grid">
+      <div class="stat">
+        <div class="stat-num">6</div>
+        <div class="stat-label" data-i18n="stats.patterns_label">Architecture Patterns</div>
+      </div>
+      <div class="stat">
+        <div class="stat-num">6</div>
+        <div class="stat-label" data-i18n="stats.phases_label">Workflow Phases</div>
+      </div>
+      <div class="stat">
+        <div class="stat-num">2</div>
+        <div class="stat-label" data-i18n="stats.modes_label">Execution Modes</div>
+      </div>
+      <div class="stat">
+        <div class="stat-num">6</div>
+        <div class="stat-label" data-i18n="stats.guides_label">Reference Guides</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ── Features ── -->
+<section id="features">
+  <div class="container">
+    <h2 class="reveal" data-i18n="features.title" data-i18n-html="true">Everything You Need to<br>Orchestrate Agent Teams</h2>
+    <p class="reveal" data-i18n="features.desc">From domain analysis to validation, Harness automates the entire lifecycle of building multi-agent systems.</p>
+    <div class="features-grid">
+      <div class="feature-card reveal">
+        <div class="feature-icon">&#9881;</div>
+        <h3 data-i18n="features.agent_title">Agent Team Design</h3>
+        <p data-i18n="features.agent_desc">6 battle-tested patterns &mdash; Pipeline, Fan-out/Fan-in, Expert Pool, Producer-Reviewer, Supervisor, and Hierarchical Delegation.</p>
+      </div>
+      <div class="feature-card reveal">
+        <div class="feature-icon">&#9733;</div>
+        <h3 data-i18n="features.skill_title">Skill Generation</h3>
+        <p data-i18n="features.skill_desc">Auto-generates skills with Progressive Disclosure, keeping context lean and loading details only when needed.</p>
+      </div>
+      <div class="feature-card reveal">
+        <div class="feature-icon">&#8644;</div>
+        <h3 data-i18n="features.orch_title">Orchestration</h3>
+        <p data-i18n="features.orch_desc">Message-based, task-based, and file-based data passing between agents with built-in error handling and fallback strategies.</p>
+      </div>
+      <div class="feature-card reveal">
+        <div class="feature-icon">&#10003;</div>
+        <h3 data-i18n="features.valid_title">Validation</h3>
+        <p data-i18n="features.valid_desc">Trigger verification, dry-run testing, and with-skill vs without-skill A/B comparison tests to prove quality gains.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ── Use Cases ── -->
+<section id="usecases">
+  <div class="container">
+    <h2 class="reveal" data-i18n="usecases.title">Try These Prompts</h2>
+    <p class="reveal" data-i18n="usecases.desc">Copy any prompt into Claude Code after installing Harness. Click to expand.</p>
+    <div class="usecases-grid reveal">
+      <div class="usecase-card" data-active="false">
+        <div class="uc-icon">&#128270;</div>
+        <h3 data-i18n="usecases.research.title">Deep Research</h3>
+        <p class="uc-short" data-i18n="usecases.research.short">Multi-agent investigation teams</p>
+        <div class="uc-detail">
+          <div class="uc-pattern"><span class="uc-badge">Fan-out/Fan-in</span></div>
+          <div class="uc-prompt" onclick="event.stopPropagation();copyPrompt(this)" data-i18n-prompt="usecases.research.prompt">Build a harness for deep research. I need an agent team that can investigate any topic from multiple angles &mdash; web search, academic sources, community sentiment &mdash; then cross-validate findings and produce a comprehensive report.<span class="uc-copy-hint" data-i18n="common.click_to_copy">Click to copy</span></div>
+        </div>
+      </div>
+      <div class="usecase-card" data-active="false">
+        <div class="uc-icon">&#127760;</div>
+        <h3 data-i18n="usecases.website.title">Website Development</h3>
+        <p class="uc-short" data-i18n="usecases.website.short">Full-stack build pipeline</p>
+        <div class="uc-detail">
+          <div class="uc-pattern"><span class="uc-badge">Pipeline</span></div>
+          <div class="uc-prompt" onclick="event.stopPropagation();copyPrompt(this)" data-i18n-prompt="usecases.website.prompt">Build a harness for full-stack website development. The team should handle design, frontend (React/Next.js), backend (API), and QA testing in a coordinated pipeline from wireframe to deployment.<span class="uc-copy-hint" data-i18n="common.click_to_copy">Click to copy</span></div>
+        </div>
+      </div>
+      <div class="usecase-card" data-active="false">
+        <div class="uc-icon">&#127912;</div>
+        <h3 data-i18n="usecases.webtoon.title">Webtoon Production</h3>
+        <p class="uc-short" data-i18n="usecases.webtoon.short">Creative team for episodic content</p>
+        <div class="uc-detail">
+          <div class="uc-pattern"><span class="uc-badge">Producer-Reviewer</span></div>
+          <div class="uc-prompt" onclick="event.stopPropagation();copyPrompt(this)" data-i18n-prompt="usecases.webtoon.prompt">Build a harness for webtoon episode production. I need agents for story writing, character design prompts, panel layout planning, and dialogue editing. They should review each other's work for style consistency.<span class="uc-copy-hint" data-i18n="common.click_to_copy">Click to copy</span></div>
+        </div>
+      </div>
+      <div class="usecase-card" data-active="false">
+        <div class="uc-icon">&#127909;</div>
+        <h3 data-i18n="usecases.youtube.title">YouTube Content</h3>
+        <p class="uc-short" data-i18n="usecases.youtube.short">End-to-end video planning</p>
+        <div class="uc-detail">
+          <div class="uc-pattern"><span class="uc-badge">Supervisor</span></div>
+          <div class="uc-prompt" onclick="event.stopPropagation();copyPrompt(this)" data-i18n-prompt="usecases.youtube.prompt">Build a harness for YouTube content creation. The team should research trending topics, write scripts, optimize titles/tags for SEO, and plan thumbnail concepts &mdash; all coordinated by a supervisor agent.<span class="uc-copy-hint" data-i18n="common.click_to_copy">Click to copy</span></div>
+        </div>
+      </div>
+      <div class="usecase-card" data-active="false">
+        <div class="uc-icon">&#128269;</div>
+        <h3 data-i18n="usecases.codereview.title">Code Review</h3>
+        <p class="uc-short" data-i18n="usecases.codereview.short">Parallel multi-dimension audit</p>
+        <div class="uc-detail">
+          <div class="uc-pattern"><span class="uc-badge">Fan-out/Fan-in</span></div>
+          <div class="uc-prompt" onclick="event.stopPropagation();copyPrompt(this)" data-i18n-prompt="usecases.codereview.prompt">Build a harness for comprehensive code review. I want parallel agents checking architecture, security vulnerabilities, performance bottlenecks, and code style &mdash; then merging all findings into a single report.<span class="uc-copy-hint" data-i18n="common.click_to_copy">Click to copy</span></div>
+        </div>
+      </div>
+      <div class="usecase-card" data-active="false">
+        <div class="uc-icon">&#128218;</div>
+        <h3 data-i18n="usecases.techdocs.title">Technical Docs</h3>
+        <p class="uc-short" data-i18n="usecases.techdocs.short">Docs from codebase analysis</p>
+        <div class="uc-detail">
+          <div class="uc-pattern"><span class="uc-badge">Pipeline</span></div>
+          <div class="uc-prompt" onclick="event.stopPropagation();copyPrompt(this)" data-i18n-prompt="usecases.techdocs.prompt">Build a harness that generates API documentation from this codebase. Agents should analyze endpoints, write descriptions, generate usage examples, and review for completeness.<span class="uc-copy-hint" data-i18n="common.click_to_copy">Click to copy</span></div>
+        </div>
+      </div>
+      <div class="usecase-card" data-active="false">
+        <div class="uc-icon">&#128202;</div>
+        <h3 data-i18n="usecases.datapipeline.title">Data Pipelines</h3>
+        <p class="uc-short" data-i18n="usecases.datapipeline.short">End-to-end data workflows</p>
+        <div class="uc-detail">
+          <div class="uc-pattern"><span class="uc-badge">Hierarchical Delegation</span></div>
+          <div class="uc-prompt" onclick="event.stopPropagation();copyPrompt(this)" data-i18n-prompt="usecases.datapipeline.prompt">Build a harness for designing data pipelines. I need agents for schema design, ETL logic, data validation rules, and monitoring setup that delegate sub-tasks hierarchically.<span class="uc-copy-hint" data-i18n="common.click_to_copy">Click to copy</span></div>
+        </div>
+      </div>
+      <div class="usecase-card" data-active="false">
+        <div class="uc-icon">&#128640;</div>
+        <h3 data-i18n="usecases.marketing.title">Marketing Campaign</h3>
+        <p class="uc-short" data-i18n="usecases.marketing.short">Campaign asset creation &amp; testing</p>
+        <div class="uc-detail">
+          <div class="uc-pattern"><span class="uc-badge">Producer-Reviewer</span></div>
+          <div class="uc-prompt" onclick="event.stopPropagation();copyPrompt(this)" data-i18n-prompt="usecases.marketing.prompt">Build a harness for marketing campaign creation. The team should research the target market, write ad copy, design visual concepts, and set up A/B test plans with iterative quality review.<span class="uc-copy-hint" data-i18n="common.click_to_copy">Click to copy</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ── Workflow ── -->
+<section id="workflow">
+  <div class="container">
+    <h2 class="reveal" data-i18n="workflow.title">6-Phase Workflow</h2>
+    <p class="reveal" data-i18n="workflow.desc" data-i18n-html="true">Say &ldquo;build a harness&rdquo; and Harness runs a structured 6-phase pipeline to produce production-ready agent teams.</p>
+    <div class="workflow-track">
+      <div class="phase" data-phase="1">
+        <div class="phase-dot">01</div>
+        <div class="phase-content">
+          <h3 data-i18n="workflow.phase1.title">Domain Analysis</h3>
+          <p data-i18n="workflow.phase1.desc">Analyze your codebase, identify task types, detect user expertise, and prevent conflicts with existing agents.</p>
+        </div>
+      </div>
+      <div class="phase" data-phase="2">
+        <div class="phase-dot">02</div>
+        <div class="phase-content">
+          <h3 data-i18n="workflow.phase2.title">Team Architecture Design</h3>
+          <p data-i18n="workflow.phase2.desc">Choose between Agent Teams and Subagents, select from 6 architectural patterns, and define agent separation criteria.</p>
+        </div>
+      </div>
+      <div class="phase" data-phase="3">
+        <div class="phase-dot">03</div>
+        <div class="phase-content">
+          <h3 data-i18n="workflow.phase3.title">Agent Definition Generation</h3>
+          <p data-i18n="workflow.phase3.desc">Generate <code>.claude/agents/*.md</code> files with roles, principles, I/O protocols, and team communication contracts.</p>
+        </div>
+      </div>
+      <div class="phase" data-phase="4">
+        <div class="phase-dot">04</div>
+        <div class="phase-content">
+          <h3 data-i18n="workflow.phase4.title">Skill Generation</h3>
+          <p data-i18n="workflow.phase4.desc">Create skills with YAML frontmatter, pushy trigger descriptions, and Progressive Disclosure (metadata &rarr; body &rarr; references).</p>
+        </div>
+      </div>
+      <div class="phase" data-phase="5">
+        <div class="phase-dot">05</div>
+        <div class="phase-content">
+          <h3 data-i18n="workflow.phase5.title">Integration &amp; Orchestration</h3>
+          <p data-i18n="workflow.phase5.desc">Wire agents together with orchestrator skills, data-passing protocols, error handling, and team size guidelines.</p>
+        </div>
+      </div>
+      <div class="phase" data-phase="6">
+        <div class="phase-dot">06</div>
+        <div class="phase-content">
+          <h3 data-i18n="workflow.phase6.title">Validation &amp; Testing</h3>
+          <p data-i18n="workflow.phase6.desc">Structure checks, trigger verification, dry-run tests, with/without-skill comparison, and iterative refinement.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ── Architecture Patterns ── -->
+<section id="patterns">
+  <div class="container">
+    <h2 class="reveal" data-i18n="patterns.title">6 Architecture Patterns</h2>
+    <p class="reveal" data-i18n="patterns.desc">Pick the right coordination strategy for your workload. Click a pattern to learn more.</p>
+    <div class="patterns-grid reveal">
+      <div class="pattern-card selected" data-pattern="pipeline">
+        <div class="pattern-icon">&#8594;</div>
+        <h3 data-i18n="patterns.pipeline.title">Pipeline</h3>
+        <p data-i18n="patterns.pipeline.short">Sequential dependent tasks</p>
+      </div>
+      <div class="pattern-card" data-pattern="fanout">
+        <div class="pattern-icon">&#10023;</div>
+        <h3 data-i18n="patterns.fanout.title">Fan-out / Fan-in</h3>
+        <p data-i18n="patterns.fanout.short">Parallel independent tasks</p>
+      </div>
+      <div class="pattern-card" data-pattern="expert">
+        <div class="pattern-icon">&#9824;</div>
+        <h3 data-i18n="patterns.expert.title">Expert Pool</h3>
+        <p data-i18n="patterns.expert.short">Context-dependent selection</p>
+      </div>
+      <div class="pattern-card" data-pattern="review">
+        <div class="pattern-icon">&#8651;</div>
+        <h3 data-i18n="patterns.review.title">Producer-Reviewer</h3>
+        <p data-i18n="patterns.review.short">Generate then verify</p>
+      </div>
+      <div class="pattern-card" data-pattern="supervisor">
+        <div class="pattern-icon">&#9670;</div>
+        <h3 data-i18n="patterns.supervisor.title">Supervisor</h3>
+        <p data-i18n="patterns.supervisor.short">Central dynamic dispatch</p>
+      </div>
+      <div class="pattern-card" data-pattern="hierarchy">
+        <div class="pattern-icon">&#9651;</div>
+        <h3 data-i18n="patterns.hierarchy.title">Hierarchical Delegation</h3>
+        <p data-i18n="patterns.hierarchy.short">Top-down recursive split</p>
+      </div>
+    </div>
+    <div class="pattern-detail glow" id="pattern-detail">
+      <h3 id="detail-title">Pipeline</h3>
+      <p id="detail-desc" style="max-width:none;color:var(--text-dim);margin-top:.5rem">Each agent's output feeds directly into the next. Ideal for workflows where steps are strictly ordered &mdash; code generation &rarr; review &rarr; testing &rarr; deployment. Simple to reason about, but the chain is only as fast as the slowest link.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ── Install ── -->
+<section class="install" id="install">
+  <div class="container">
+    <h2 class="reveal" data-i18n="install.title">Get Started in Seconds</h2>
+    <p class="reveal" style="margin:0 auto 2rem" data-i18n="install.desc" data-i18n-html="true">Two commands. That&rsquo;s it.</p>
+    <div class="reveal">
+      <div style="display:flex;align-items:center;justify-content:center;gap:.5rem;margin-bottom:.5rem">
+        <span class="step-num">1</span><span style="font-size:.9rem;color:var(--text-dim)" data-i18n="install.step1">Add the marketplace</span>
+      </div>
+      <div class="code-block" onclick="copyCode(this)">
+        <span class="prompt">&gt; </span><span class="cmd">/plugin marketplace add missionchain-info/harness</span>
+        <button class="copy-btn" data-i18n="install.copy_btn">Copy</button>
+      </div>
+      <div style="display:flex;align-items:center;justify-content:center;gap:.5rem;margin:1.5rem 0 .5rem">
+        <span class="step-num">2</span><span style="font-size:.9rem;color:var(--text-dim)" data-i18n="install.step2">Install the plugin</span>
+      </div>
+      <div class="code-block" onclick="copyCode(this)">
+        <span class="prompt">&gt; </span><span class="cmd">/plugin install harness@harness-marketplace</span>
+        <button class="copy-btn" data-i18n="install.copy_btn">Copy</button>
+      </div>
+      <p style="margin:2rem auto 0;font-size:.9rem" data-i18n="install.hint" data-i18n-html="true">Then just say: <strong style="color:var(--accent2)">&ldquo;Build a harness for this project&rdquo;</strong></p>
+    </div>
+  </div>
+</section>
+
+<!-- ── Footer ── -->
+<footer>
+  <div class="container">
+    <div class="links">
+      <a href="https://github.com/missionchain-info/harness" target="_blank" data-i18n="footer.github">GitHub</a>
+      <a href="privacy.html" data-i18n="footer.privacy">Privacy Policy</a>
+    </div>
+    <p data-i18n="footer.copyright" data-i18n-html="true">Apache 2.0 &mdash; Built by <a href="https://github.com/missionchain-info" target="_blank">Mission Chain</a></p>
+  </div>
+</footer>
+
+<script>
+// ── i18n Translation System ──
+const i18n = {
+  "hero.badge": {
+    "en": "Claude Code Plugin",
+    "vi": "Plugin cho Claude Code"
+  },
+  "hero.title": {
+    "en": "Build <span>Agent Teams</span><br>That Actually Work",
+    "vi": "Xây dựng <span>Đội Agent</span><br>Thật Sự Hiệu Quả"
+  },
+  "hero.desc": {
+    "en": "Harness is a meta-skill that designs domain-specific agent teams, defines specialized agents, and generates the skills they use — all from a single prompt.",
+    "vi": "Harness là một meta-skill thiết kế đội agent theo từng lĩnh vực, định nghĩa các agent chuyên biệt và sinh ra skill mà chúng dùng — tất cả chỉ từ một câu lệnh."
+  },
+  "hero.btn_start": {
+    "en": "Get Started",
+    "vi": "Bắt đầu"
+  },
+  "hero.btn_github": {
+    "en": "GitHub",
+    "vi": "GitHub"
+  },
+  "features.title": {
+    "en": "Everything You Need to<br>Orchestrate Agent Teams",
+    "vi": "Mọi thứ bạn cần để<br>Điều phối Đội Agent"
+  },
+  "features.desc": {
+    "en": "From domain analysis to validation, Harness automates the entire lifecycle of building multi-agent systems.",
+    "vi": "Từ phân tích lĩnh vực đến kiểm thử, Harness tự động hóa toàn bộ vòng đời xây dựng hệ thống đa agent."
+  },
+  "features.agent_title": {
+    "en": "Agent Team Design",
+    "vi": "Thiết kế Đội Agent"
+  },
+  "features.agent_desc": {
+    "en": "6 battle-tested patterns — Pipeline, Fan-out/Fan-in, Expert Pool, Producer-Reviewer, Supervisor, and Hierarchical Delegation.",
+    "vi": "6 mẫu đã kiểm chứng thực chiến — Pipeline, Fan-out/Fan-in, Expert Pool, Producer-Reviewer, Supervisor và Hierarchical Delegation."
+  },
+  "features.skill_title": {
+    "en": "Skill Generation",
+    "vi": "Sinh Skill"
+  },
+  "features.skill_desc": {
+    "en": "Auto-generates skills with Progressive Disclosure, keeping context lean and loading details only when needed.",
+    "vi": "Tự động sinh skill theo Progressive Disclosure, giữ context gọn nhẹ và chỉ nạp chi tiết khi cần."
+  },
+  "features.orch_title": {
+    "en": "Orchestration",
+    "vi": "Điều phối"
+  },
+  "features.orch_desc": {
+    "en": "Message-based, task-based, and file-based data passing between agents with built-in error handling and fallback strategies.",
+    "vi": "Truyền dữ liệu giữa các agent qua tin nhắn, tác vụ và file, kèm xử lý lỗi và chiến lược dự phòng có sẵn."
+  },
+  "features.valid_title": {
+    "en": "Validation",
+    "vi": "Kiểm thử"
+  },
+  "features.valid_desc": {
+    "en": "Trigger verification, dry-run testing, and with-skill vs without-skill A/B comparison tests to prove quality gains.",
+    "vi": "Kiểm tra trigger, chạy thử dry-run và so sánh A/B có-skill với không-skill để chứng minh mức cải thiện chất lượng."
+  },
+  "usecases.title": {
+    "en": "Try These Prompts",
+    "vi": "Thử các Prompt này"
+  },
+  "usecases.desc": {
+    "en": "Copy any prompt into Claude Code after installing Harness. Click to expand.",
+    "vi": "Cài Harness xong, sao chép bất kỳ prompt nào vào Claude Code. Nhấn để mở rộng."
+  },
+  "usecases.research.title": {
+    "en": "Deep Research",
+    "vi": "Nghiên cứu chuyên sâu"
+  },
+  "usecases.research.short": {
+    "en": "Multi-agent investigation teams",
+    "vi": "Đội điều tra đa agent"
+  },
+  "usecases.research.prompt": {
+    "en": "Build a harness for deep research. I need an agent team that can investigate any topic from multiple angles — web search, academic sources, community sentiment — then cross-validate findings and produce a comprehensive report.",
+    "vi": "Xây dựng harness cho nghiên cứu chuyên sâu. Tôi cần một đội agent điều tra mọi chủ đề từ nhiều góc độ — tìm kiếm web, nguồn học thuật, cảm nhận cộng đồng — rồi kiểm chứng chéo và tạo báo cáo tổng hợp."
+  },
+  "usecases.website.title": {
+    "en": "Website Development",
+    "vi": "Phát triển Website"
+  },
+  "usecases.website.short": {
+    "en": "Full-stack build pipeline",
+    "vi": "Pipeline build full-stack"
+  },
+  "usecases.website.prompt": {
+    "en": "Build a harness for full-stack website development. The team should handle design, frontend (React/Next.js), backend (API), and QA testing in a coordinated pipeline from wireframe to deployment.",
+    "vi": "Xây dựng harness cho phát triển website full-stack. Đội cần lo thiết kế, frontend (React/Next.js), backend (API) và kiểm thử QA theo một pipeline phối hợp từ wireframe đến triển khai."
+  },
+  "usecases.webtoon.title": {
+    "en": "Webtoon Production",
+    "vi": "Sản xuất Webtoon"
+  },
+  "usecases.webtoon.short": {
+    "en": "Creative team for episodic content",
+    "vi": "Đội sáng tạo nội dung nhiều tập"
+  },
+  "usecases.webtoon.prompt": {
+    "en": "Build a harness for webtoon episode production. I need agents for story writing, character design prompts, panel layout planning, and dialogue editing. They should review each other’s work for style consistency.",
+    "vi": "Xây dựng harness cho sản xuất tập webtoon. Tôi cần các agent viết truyện, tạo prompt thiết kế nhân vật, dựng bố cục khung tranh và biên tập lời thoại. Chúng cần review chéo để đảm bảo nhất quán phong cách."
+  },
+  "usecases.youtube.title": {
+    "en": "YouTube Content",
+    "vi": "Nội dung YouTube"
+  },
+  "usecases.youtube.short": {
+    "en": "End-to-end video planning",
+    "vi": "Lên kế hoạch video trọn gói"
+  },
+  "usecases.youtube.prompt": {
+    "en": "Build a harness for YouTube content creation. The team should research trending topics, write scripts, optimize titles/tags for SEO, and plan thumbnail concepts — all coordinated by a supervisor agent.",
+    "vi": "Xây dựng harness cho sáng tạo nội dung YouTube. Đội cần nghiên cứu chủ đề xu hướng, viết kịch bản, tối ưu tiêu đề/thẻ cho SEO và lên ý tưởng thumbnail — tất cả do một agent giám sát điều phối."
+  },
+  "usecases.codereview.title": {
+    "en": "Code Review",
+    "vi": "Đánh giá Code"
+  },
+  "usecases.codereview.short": {
+    "en": "Parallel multi-dimension audit",
+    "vi": "Rà soát đa chiều song song"
+  },
+  "usecases.codereview.prompt": {
+    "en": "Build a harness for comprehensive code review. I want parallel agents checking architecture, security vulnerabilities, performance bottlenecks, and code style — then merging all findings into a single report.",
+    "vi": "Xây dựng harness cho đánh giá code toàn diện. Tôi muốn các agent song song kiểm tra kiến trúc, lỗ hổng bảo mật, điểm nghẽn hiệu năng và phong cách code — rồi gộp mọi phát hiện vào một báo cáo."
+  },
+  "usecases.techdocs.title": {
+    "en": "Technical Docs",
+    "vi": "Tài liệu Kỹ thuật"
+  },
+  "usecases.techdocs.short": {
+    "en": "Docs from codebase analysis",
+    "vi": "Tài liệu từ phân tích codebase"
+  },
+  "usecases.techdocs.prompt": {
+    "en": "Build a harness that generates API documentation from this codebase. Agents should analyze endpoints, write descriptions, generate usage examples, and review for completeness.",
+    "vi": "Xây dựng harness sinh tài liệu API từ codebase này. Các agent cần phân tích endpoint, viết mô tả, tạo ví dụ sử dụng và review độ đầy đủ."
+  },
+  "usecases.datapipeline.title": {
+    "en": "Data Pipelines",
+    "vi": "Data Pipeline"
+  },
+  "usecases.datapipeline.short": {
+    "en": "End-to-end data workflows",
+    "vi": "Luồng dữ liệu trọn gói"
+  },
+  "usecases.datapipeline.prompt": {
+    "en": "Build a harness for designing data pipelines. I need agents for schema design, ETL logic, data validation rules, and monitoring setup that delegate sub-tasks hierarchically.",
+    "vi": "Xây dựng harness để thiết kế data pipeline. Tôi cần các agent lo thiết kế schema, logic ETL, quy tắc kiểm tra dữ liệu và thiết lập giám sát, ủy thác các tác vụ con theo phân cấp."
+  },
+  "usecases.marketing.title": {
+    "en": "Marketing Campaign",
+    "vi": "Chiến dịch Marketing"
+  },
+  "usecases.marketing.short": {
+    "en": "Campaign asset creation & testing",
+    "vi": "Tạo & kiểm thử tài nguyên chiến dịch"
+  },
+  "usecases.marketing.prompt": {
+    "en": "Build a harness for marketing campaign creation. The team should research the target market, write ad copy, design visual concepts, and set up A/B test plans with iterative quality review.",
+    "vi": "Xây dựng harness để tạo chiến dịch marketing. Đội cần nghiên cứu thị trường mục tiêu, viết nội dung quảng cáo, thiết kế ý tưởng hình ảnh và lập kế hoạch test A/B kèm review chất lượng lặp lại."
+  },
+  "workflow.title": {
+    "en": "6-Phase Workflow",
+    "vi": "Quy trình 6 Giai đoạn"
+  },
+  "workflow.desc": {
+    "en": "Say &ldquo;build a harness&rdquo; and Harness runs a structured 6-phase pipeline to produce production-ready agent teams.",
+    "vi": "Chỉ cần nói &ldquo;xây dựng harness&rdquo; và Harness chạy một pipeline 6 giai đoạn có cấu trúc để tạo ra đội agent sẵn sàng cho production."
+  },
+  "workflow.phase1.title": {
+    "en": "Domain Analysis",
+    "vi": "Phân tích Lĩnh vực"
+  },
+  "workflow.phase1.desc": {
+    "en": "Analyze your codebase, identify task types, detect user expertise, and prevent conflicts with existing agents.",
+    "vi": "Phân tích codebase, xác định các loại tác vụ, nhận biết trình độ người dùng và tránh xung đột với agent hiện có."
+  },
+  "workflow.phase2.title": {
+    "en": "Team Architecture Design",
+    "vi": "Thiết kế Kiến trúc Đội"
+  },
+  "workflow.phase2.desc": {
+    "en": "Choose between Agent Teams and Subagents, select from 6 architectural patterns, and define agent separation criteria.",
+    "vi": "Chọn giữa Agent Teams và Subagents, lựa 1 trong 6 mẫu kiến trúc và định nghĩa tiêu chí tách agent."
+  },
+  "workflow.phase3.title": {
+    "en": "Agent Definition Generation",
+    "vi": "Sinh Định nghĩa Agent"
+  },
+  "workflow.phase3.desc": {
+    "en": "Generate <code>.claude/agents/*.md</code> files with roles, principles, I/O protocols, and team communication contracts.",
+    "vi": "Sinh các file <code>.claude/agents/*.md</code> kèm vai trò, nguyên tắc, giao thức I/O và quy ước giao tiếp trong đội."
+  },
+  "workflow.phase4.title": {
+    "en": "Skill Generation",
+    "vi": "Sinh Skill"
+  },
+  "workflow.phase4.desc": {
+    "en": "Create skills with YAML frontmatter, pushy trigger descriptions, and Progressive Disclosure (metadata &rarr; body &rarr; references).",
+    "vi": "Tạo skill với YAML frontmatter, mô tả trigger chủ động và Progressive Disclosure (metadata &rarr; nội dung &rarr; references)."
+  },
+  "workflow.phase5.title": {
+    "en": "Integration &amp; Orchestration",
+    "vi": "Tích hợp &amp; Điều phối"
+  },
+  "workflow.phase5.desc": {
+    "en": "Wire agents together with orchestrator skills, data-passing protocols, error handling, and team size guidelines.",
+    "vi": "Kết nối các agent bằng orchestrator skill, giao thức truyền dữ liệu, xử lý lỗi và hướng dẫn quy mô đội."
+  },
+  "workflow.phase6.title": {
+    "en": "Validation &amp; Testing",
+    "vi": "Kiểm thử &amp; Đánh giá"
+  },
+  "workflow.phase6.desc": {
+    "en": "Structure checks, trigger verification, dry-run tests, with/without-skill comparison, and iterative refinement.",
+    "vi": "Kiểm tra cấu trúc, xác minh trigger, chạy thử dry-run, so sánh có/không skill và cải thiện lặp lại."
+  },
+  "patterns.title": {
+    "en": "6 Architecture Patterns",
+    "vi": "6 Mẫu Kiến trúc"
+  },
+  "patterns.desc": {
+    "en": "Pick the right coordination strategy for your workload. Click a pattern to learn more.",
+    "vi": "Chọn chiến lược điều phối phù hợp với khối lượng công việc của bạn. Nhấn vào một mẫu để xem chi tiết."
+  },
+  "patterns.pipeline.title": {
+    "en": "Pipeline",
+    "vi": "Pipeline"
+  },
+  "patterns.pipeline.short": {
+    "en": "Sequential dependent tasks",
+    "vi": "Tác vụ tuần tự phụ thuộc"
+  },
+  "patterns.pipeline.detail": {
+    "en": "Each agent's output feeds directly into the next. Ideal for workflows where steps are strictly ordered — code generation → review → testing → deployment. Simple to reason about, but the chain is only as fast as the slowest link.",
+    "vi": "Đầu ra của mỗi agent chuyển thẳng thành đầu vào của agent kế tiếp. Lý tưởng cho luồng có thứ tự nghiêm ngặt — sinh code → review → test → triển khai. Dễ suy luận, nhưng cả chuỗi chỉ nhanh bằng mắt xích chậm nhất."
+  },
+  "patterns.fanout.title": {
+    "en": "Fan-out / Fan-in",
+    "vi": "Fan-out / Fan-in"
+  },
+  "patterns.fanout.short": {
+    "en": "Parallel independent tasks",
+    "vi": "Tác vụ độc lập song song"
+  },
+  "patterns.fanout.detail": {
+    "en": "Dispatch independent subtasks to multiple agents in parallel, then merge their results. Perfect for research, multi-file analysis, or any workload where throughput matters more than order.",
+    "vi": "Phân phối các tác vụ con độc lập cho nhiều agent chạy song song rồi gộp kết quả. Hoàn hảo cho nghiên cứu, phân tích nhiều file, hay bất kỳ việc gì cần thông lượng hơn thứ tự."
+  },
+  "patterns.expert.title": {
+    "en": "Expert Pool",
+    "vi": "Expert Pool"
+  },
+  "patterns.expert.short": {
+    "en": "Context-dependent selection",
+    "vi": "Chọn theo ngữ cảnh"
+  },
+  "patterns.expert.detail": {
+    "en": "A router agent selects the best specialist for each incoming request. The pool grows as new domains emerge. Great for help desks, multi-language codebases, or domain-specific Q&A.",
+    "vi": "Một agent router chọn chuyên gia phù hợp nhất cho mỗi yêu cầu đến. Pool mở rộng khi có lĩnh vực mới. Tuyệt vời cho help desk, codebase đa ngôn ngữ, hay Q&A theo lĩnh vực."
+  },
+  "patterns.review.title": {
+    "en": "Producer-Reviewer",
+    "vi": "Producer-Reviewer"
+  },
+  "patterns.review.short": {
+    "en": "Generate then verify",
+    "vi": "Sinh rồi kiểm chứng"
+  },
+  "patterns.review.detail": {
+    "en": "One agent generates, another critiques. The feedback loop continues until quality gates pass. Essential for code generation, content writing, and any task where a second opinion catches blind spots.",
+    "vi": "Một agent sinh nội dung, agent khác phản biện. Vòng phản hồi lặp đến khi vượt qua ngưỡng chất lượng. Thiết yếu cho sinh code, viết nội dung, và mọi việc mà ý kiến thứ hai giúp bắt điểm mù."
+  },
+  "patterns.supervisor.title": {
+    "en": "Supervisor",
+    "vi": "Supervisor"
+  },
+  "patterns.supervisor.short": {
+    "en": "Central dynamic dispatch",
+    "vi": "Điều phối động tập trung"
+  },
+  "patterns.supervisor.detail": {
+    "en": "A central agent maintains global state and dynamically assigns work based on progress and priority. Ideal when the plan evolves — incident response, complex refactors, or exploratory research.",
+    "vi": "Một agent trung tâm giữ trạng thái toàn cục và phân việc động theo tiến độ và độ ưu tiên. Lý tưởng khi kế hoạch thay đổi — ứng cứu sự cố, refactor phức tạp, hay nghiên cứu khám phá."
+  },
+  "patterns.hierarchy.title": {
+    "en": "Hierarchical Delegation",
+    "vi": "Hierarchical Delegation"
+  },
+  "patterns.hierarchy.short": {
+    "en": "Top-down recursive split",
+    "vi": "Chia đệ quy từ trên xuống"
+  },
+  "patterns.hierarchy.detail": {
+    "en": "A top-level agent breaks a goal into subgoals and delegates recursively. Each level adds specificity. Best for large-scale projects where a single prompt is too vague but a flat team is too chaotic.",
+    "vi": "Agent cấp cao chia mục tiêu thành các mục tiêu con và ủy thác đệ quy. Mỗi tầng thêm phần cụ thể. Tốt nhất cho dự án quy mô lớn khi một prompt đơn thì quá mơ hồ còn đội phẳng thì quá hỗn loạn."
+  },
+  "install.title": {
+    "en": "Get Started in Seconds",
+    "vi": "Bắt đầu trong Vài giây"
+  },
+  "install.desc": {
+    "en": "Two commands. That’s it.",
+    "vi": "Chỉ hai câu lệnh. Vậy thôi."
+  },
+  "install.step1": {
+    "en": "Add the marketplace",
+    "vi": "Thêm marketplace"
+  },
+  "install.step2": {
+    "en": "Install the plugin",
+    "vi": "Cài plugin"
+  },
+  "install.hint": {
+    "en": "Then just say: <strong style=\"color:var(--accent2)\">&ldquo;Build a harness for this project&rdquo;</strong>",
+    "vi": "Rồi chỉ cần nói: <strong style=\"color:var(--accent2)\">&ldquo;Xây dựng harness cho dự án này&rdquo;</strong>"
+  },
+  "install.copy_btn": {
+    "en": "Copy",
+    "vi": "Sao chép"
+  },
+  "footer.github": {
+    "en": "GitHub",
+    "vi": "GitHub"
+  },
+  "footer.privacy": {
+    "en": "Privacy Policy",
+    "vi": "Chính sách Bảo mật"
+  },
+  "footer.copyright": {
+    "en": "Apache 2.0 &mdash; Built by <a href=\"https://github.com/missionchain-info\" target=\"_blank\">Mission Chain</a>",
+    "vi": "Apache 2.0 &mdash; Thực hiện bởi <a href=\"https://github.com/missionchain-info\" target=\"_blank\">Mission Chain</a>"
+  },
+  "common.click_to_copy": {
+    "en": "Click to copy",
+    "vi": "Nhấn để sao chép"
+  },
+  "common.copied": {
+    "en": "Copied!",
+    "vi": "Đã sao chép!"
+  },
+  "common.copy": {
+    "en": "Copy",
+    "vi": "Sao chép"
+  },
+  "stats.patterns_label": {
+    "en": "Architecture Patterns",
+    "vi": "Mẫu kiến trúc"
+  },
+  "stats.phases_label": {
+    "en": "Workflow Phases",
+    "vi": "Giai đoạn quy trình"
+  },
+  "stats.modes_label": {
+    "en": "Execution Modes",
+    "vi": "Chế độ thực thi"
+  },
+  "stats.guides_label": {
+    "en": "Reference Guides",
+    "vi": "Tài liệu tham chiếu"
+  }
+};
+
+// Language-specific patternData
+const patternDataI18n = {
+  en: {
+    pipeline: { title: "Pipeline", desc: "Each agent's output feeds directly into the next. Ideal for workflows where steps are strictly ordered — code generation → review → testing → deployment. Simple to reason about, but the chain is only as fast as the slowest link." },
+    fanout: { title: "Fan-out / Fan-in", desc: "Dispatch independent subtasks to multiple agents in parallel, then merge their results. Perfect for research, multi-file analysis, or any workload where throughput matters more than order." },
+    expert: { title: "Expert Pool", desc: "A router agent selects the best specialist for each incoming request. The pool grows as new domains emerge. Great for help desks, multi-language codebases, or domain-specific Q&A." },
+    review: { title: "Producer-Reviewer", desc: "One agent generates, another critiques. The feedback loop continues until quality gates pass. Essential for code generation, content writing, and any task where a second opinion catches blind spots." },
+    supervisor: { title: "Supervisor", desc: "A central agent maintains global state and dynamically assigns work based on progress and priority. Ideal when the plan evolves — incident response, complex refactors, or exploratory research." },
+    hierarchy: { title: "Hierarchical Delegation", desc: "A top-level agent breaks a goal into subgoals and delegates recursively. Each level adds specificity. Best for large-scale projects where a single prompt is too vague but a flat team is too chaotic." }
+  },
+  vi: {
+    pipeline: { title: "Pipeline", desc: "Đầu ra của mỗi agent chuyển thẳng thành đầu vào của agent kế tiếp. Lý tưởng cho luồng có thứ tự nghiêm ngặt — sinh code → review → test → triển khai. Dễ suy luận, nhưng cả chuỗi chỉ nhanh bằng mắt xích chậm nhất." },
+    fanout: { title: "Fan-out / Fan-in", desc: "Phân phối các tác vụ con độc lập cho nhiều agent chạy song song rồi gộp kết quả. Hoàn hảo cho nghiên cứu, phân tích nhiều file, hay bất kỳ việc gì cần thông lượng hơn thứ tự." },
+    expert: { title: "Expert Pool", desc: "Một agent router chọn chuyên gia phù hợp nhất cho mỗi yêu cầu đến. Pool mở rộng khi có lĩnh vực mới. Tuyệt vời cho help desk, codebase đa ngôn ngữ, hay Q&A theo lĩnh vực." },
+    review: { title: "Producer-Reviewer", desc: "Một agent sinh nội dung, agent khác phản biện. Vòng phản hồi lặp đến khi vượt qua ngưỡng chất lượng. Thiết yếu cho sinh code, viết nội dung, và mọi việc mà ý kiến thứ hai giúp bắt điểm mù." },
+    supervisor: { title: "Supervisor", desc: "Một agent trung tâm giữ trạng thái toàn cục và phân việc động theo tiến độ và độ ưu tiên. Lý tưởng khi kế hoạch thay đổi — ứng cứu sự cố, refactor phức tạp, hay nghiên cứu khám phá." },
+    hierarchy: { title: "Hierarchical Delegation", desc: "Agent cấp cao chia mục tiêu thành các mục tiêu con và ủy thác đệ quy. Mỗi tầng thêm phần cụ thể. Tốt nhất cho dự án quy mô lớn khi một prompt đơn thì quá mơ hồ còn đội phẳng thì quá hỗn loạn." }
+  }
+};
+
+// Language priority: URL hash > localStorage > browser language
+function detectLang() {
+  const hash = location.hash.replace('#', '').toLowerCase();
+  if (['en', 'vi'].includes(hash)) return hash;
+  const stored = localStorage.getItem('harness-lang');
+  if (stored && ['en', 'vi'].includes(stored)) return stored;
+  const nav = (navigator.language || '').toLowerCase();
+  if (nav.startsWith('vi')) return 'vi';
+  return 'en';
+}
+let currentLang = detectLang();
+
+function setLang(lang) {
+  currentLang = lang;
+  localStorage.setItem('harness-lang', lang);
+  history.replaceState(null, '', '#' + lang);
+  document.documentElement.lang = lang;
+
+  // Update all data-i18n elements
+  document.querySelectorAll('[data-i18n]').forEach(el => {
+    const key = el.dataset.i18n;
+    if (i18n[key] && i18n[key][lang]) {
+      if (el.dataset.i18nHtml === 'true') {
+        el.innerHTML = i18n[key][lang];
+      } else {
+        el.textContent = i18n[key][lang];
+      }
+    }
+  });
+
+  // Update prompt texts (uc-prompt elements)
+  document.querySelectorAll('[data-i18n-prompt]').forEach(el => {
+    const key = el.dataset.i18nPrompt;
+    if (i18n[key] && i18n[key][lang]) {
+      const hint = el.querySelector('.uc-copy-hint');
+      const hintText = (i18n['common.click_to_copy'] && i18n['common.click_to_copy'][lang]) || 'Click to copy';
+      el.innerHTML = i18n[key][lang] + '<span class="uc-copy-hint" data-i18n="common.click_to_copy">' + hintText + '</span>';
+    }
+  });
+
+  // Update patternData and refresh current pattern detail
+  const pd = patternDataI18n[lang] || patternDataI18n.en;
+  const selectedCard = document.querySelector('.pattern-card.selected');
+  if (selectedCard) {
+    const p = selectedCard.dataset.pattern;
+    if (pd[p]) {
+      document.getElementById('detail-title').textContent = pd[p].title;
+      document.getElementById('detail-desc').textContent = pd[p].desc;
+    }
+  }
+
+  // Update toggle button active states
+  document.querySelectorAll('.lang-btn').forEach(btn => {
+    btn.classList.toggle('active', btn.dataset.lang === lang);
+  });
+}
+
+// ── Animated particle background ──
+const canvas = document.getElementById('bg-canvas');
+const ctx = canvas.getContext('2d');
+let w, h, particles = [], mouse = { x: -1000, y: -1000 };
+
+function resize() {
+  w = canvas.width = window.innerWidth;
+  h = canvas.height = window.innerHeight;
+}
+resize();
+window.addEventListener('resize', resize);
+document.addEventListener('mousemove', e => { mouse.x = e.clientX; mouse.y = e.clientY; });
+
+class Particle {
+  constructor() { this.reset(); }
+  reset() {
+    this.x = Math.random() * w;
+    this.y = Math.random() * h;
+    this.vx = (Math.random() - .5) * .3;
+    this.vy = (Math.random() - .5) * .3;
+    this.r = Math.random() * 1.5 + .5;
+    this.alpha = Math.random() * .3 + .1;
+  }
+  update() {
+    this.x += this.vx;
+    this.y += this.vy;
+    if (this.x < 0 || this.x > w) this.vx *= -1;
+    if (this.y < 0 || this.y > h) this.vy *= -1;
+    const dx = mouse.x - this.x, dy = mouse.y - this.y;
+    const dist = Math.sqrt(dx * dx + dy * dy);
+    if (dist < 150) {
+      this.x -= dx * .01;
+      this.y -= dy * .01;
+    }
+  }
+  draw() {
+    ctx.beginPath();
+    ctx.arc(this.x, this.y, this.r, 0, Math.PI * 2);
+    ctx.fillStyle = `rgba(124,107,240,${this.alpha})`;
+    ctx.fill();
+  }
+}
+
+for (let i = 0; i < 80; i++) particles.push(new Particle());
+
+function drawLines() {
+  for (let i = 0; i < particles.length; i++) {
+    for (let j = i + 1; j < particles.length; j++) {
+      const dx = particles[i].x - particles[j].x;
+      const dy = particles[i].y - particles[j].y;
+      const dist = Math.sqrt(dx * dx + dy * dy);
+      if (dist < 160) {
+        ctx.beginPath();
+        ctx.moveTo(particles[i].x, particles[i].y);
+        ctx.lineTo(particles[j].x, particles[j].y);
+        ctx.strokeStyle = `rgba(124,107,240,${.08 * (1 - dist / 160)})`;
+        ctx.lineWidth = .5;
+        ctx.stroke();
+      }
+    }
+  }
+}
+
+function animate() {
+  ctx.clearRect(0, 0, w, h);
+  particles.forEach(p => { p.update(); p.draw(); });
+  drawLines();
+  requestAnimationFrame(animate);
+}
+animate();
+
+// ── Scroll reveal ──
+const observer = new IntersectionObserver((entries) => {
+  entries.forEach(e => { if (e.isIntersecting) e.target.classList.add('visible'); });
+}, { threshold: .15 });
+document.querySelectorAll('.reveal').forEach(el => observer.observe(el));
+
+// ── Workflow scroll activation ──
+const phaseObs = new IntersectionObserver((entries) => {
+  entries.forEach(e => { if (e.isIntersecting) e.target.classList.add('active'); });
+}, { threshold: .3 });
+document.querySelectorAll('.phase').forEach(el => phaseObs.observe(el));
+
+// ── Pattern selector ──
+document.querySelectorAll('.pattern-card').forEach(card => {
+  card.addEventListener('click', () => {
+    document.querySelectorAll('.pattern-card').forEach(c => c.classList.remove('selected'));
+    card.classList.add('selected');
+    const pd = patternDataI18n[currentLang] || patternDataI18n.en;
+    const d = pd[card.dataset.pattern];
+    document.getElementById('detail-title').textContent = d.title;
+    document.getElementById('detail-desc').textContent = d.desc;
+  });
+});
+
+// ── Copy prompt from use case ──
+// Clipboard with a fallback for insecure contexts (e.g. the page opened via
+// file://), where navigator.clipboard is undefined and writeText() would throw,
+// leaving the copy buttons silently dead.
+function copyToClipboard(text) {
+  if (navigator.clipboard && window.isSecureContext) {
+    return navigator.clipboard.writeText(text);
+  }
+  return new Promise((resolve, reject) => {
+    try {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      const ok = document.execCommand('copy');
+      document.body.removeChild(ta);
+      ok ? resolve() : reject(new Error('copy command was rejected'));
+    } catch (err) {
+      reject(err);
+    }
+  });
+}
+
+function copyPrompt(el) {
+  const hint = el.querySelector('.uc-copy-hint');
+  const text = el.textContent.replace(hint.textContent, '').trim();
+  const copiedText = (i18n['common.copied'] && i18n['common.copied'][currentLang]) || 'Copied!';
+  const clickText = (i18n['common.click_to_copy'] && i18n['common.click_to_copy'][currentLang]) || 'Click to copy';
+  copyToClipboard(text).then(() => {
+    el.classList.add('copied');
+    hint.textContent = copiedText;
+    setTimeout(() => { el.classList.remove('copied'); hint.textContent = clickText; }, 2000);
+  });
+}
+
+// ── Use case card toggle ──
+document.querySelectorAll('.usecase-card').forEach(card => {
+  card.addEventListener('click', () => {
+    const isActive = card.dataset.active === 'true';
+    document.querySelectorAll('.usecase-card').forEach(c => c.dataset.active = 'false');
+    if (!isActive) card.dataset.active = 'true';
+  });
+});
+
+// ── Copy to clipboard ──
+function copyCode(block) {
+  const cmd = block.querySelector('.cmd').textContent;
+  const copiedText = (i18n['common.copied'] && i18n['common.copied'][currentLang]) || 'Copied!';
+  const copyText = (i18n['common.copy'] && i18n['common.copy'][currentLang]) || 'Copy';
+  copyToClipboard(cmd).then(() => {
+    const btn = block.querySelector('.copy-btn');
+    btn.textContent = copiedText;
+    btn.classList.add('copied');
+    setTimeout(() => { btn.textContent = copyText; btn.classList.remove('copied'); }, 2000);
+  });
+}
+
+// ── Initialize language on load ──
+document.addEventListener('DOMContentLoaded', () => {
+  setLang(currentLang);
+});
+window.addEventListener('hashchange', () => {
+  const lang = location.hash.replace('#', '').toLowerCase();
+  if (['en', 'vi'].includes(lang) && lang !== currentLang) setLang(lang);
+});
+</script>
+</body>
+</html>
